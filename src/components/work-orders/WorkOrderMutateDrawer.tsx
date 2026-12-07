@@ -177,17 +177,11 @@ const WorkOrderMutateDrawer = ({
     };
 
     if (isUpdate && currentRow?.id) {
-      // For full updates, calculate the difference for total_paid since backend adds to existing value
-      // If we want to set a specific value, we need to send the difference
-      const currentTotalPaid = workOrderDetails?.total_paid || 0
-      const newTotalPaid = data.total_paid || 0
-      const totalPaidDifference = newTotalPaid - currentTotalPaid
-      
-      const updatePayload: WorkOrderFormInterface = {
-        ...normalizedData,
-        ...(totalPaidDifference !== 0 && { total_paid: totalPaidDifference }),
-      }
+      // Money received only changes through Add Payment / delete payment, so
+      // an edit never sends total_paid (resending it used to add it again).
+      const updatePayload: WorkOrderFormInterface = { ...normalizedData }
       delete updatePayload.amount
+      delete updatePayload.total_paid
       
       updateMutation.mutate(
         { id: currentRow.id, data: updatePayload },
@@ -484,17 +478,23 @@ const WorkOrderMutateDrawer = ({
               name="total_paid"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Total Paid</FormLabel>
+                  <FormLabel>{isUpdate ? "Total Paid" : "Advance Paid"}</FormLabel>
                   <FormControl>
                     <NumberInput
                       value={field.value}
                       onChange={field.onChange}
                       min={0}
-                      step="0.01"
-                      placeholder="0.00"
+                      step="1"
+                      placeholder="0"
+                      disabled={isUpdate}
                     />
                   </FormControl>
                   <FormMessage />
+                  {isUpdate && (
+                    <p className="text-xs text-muted-foreground">
+                      Use Add Payment to record money received.
+                    </p>
+                  )}
                 </FormItem>
               )}
             />
